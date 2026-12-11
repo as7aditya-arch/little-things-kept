@@ -93,6 +93,7 @@ async function unlock(manifest) {
   $("#bar").hidden = false;
   requestAnimationFrame(() => $("#bar").classList.add("show"));
   showView(location.hash === "#b-sides" ? "bsides" : "memories");
+  if (relocked) console.info("songs locked again");
 }
 gateForm.addEventListener("submit", async e => {
   e.preventDefault();
@@ -592,6 +593,16 @@ function startAura(m) {
     requestAnimationFrame(frame);
   })(performance.now());
 }
+
+/* ================= relock: open the site with #relock to make every song ask its question again ================= */
+function relock() {
+  if (location.hash !== "#relock") return false;
+  Object.keys(localStorage).filter(k => k.startsWith("solved:")).forEach(k => localStorage.removeItem(k));
+  history.replaceState(null, "", location.pathname);
+  return true;
+}
+const relocked = relock();
+addEventListener("hashchange", () => { if (relock() && DATA) { buildRecords(); showView("memories"); } });
 
 /* ================= go ================= */
 if (!window.crypto?.subtle) {
