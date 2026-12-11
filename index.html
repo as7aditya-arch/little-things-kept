@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fbf9f4">
+<title>✶</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='16' fill='%231e1b17'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="cursor" class="hidden"><div class="ring"><span class="label"></span></div><div class="dot"></div></div>
+
+  <!-- lock screen -->
+  <section id="gate">
+    <div class="inner">
+      <p class="type" id="gateLine"></p>
+      <form id="gateForm" autocomplete="off">
+        <input id="pw" type="password" placeholder="the password" aria-label="password" autocapitalize="off" spellcheck="false">
+        <button type="submit" aria-label="unlock" data-cursor="link">→</button>
+      </form>
+      <p id="gateMsg"></p>
+    </div>
+  </section>
+
+  <!-- toolbar -->
+  <nav id="bar" hidden>
+    <span class="brand">little things, kept.</span>
+    <div class="tabs">
+      <button data-view="memories" class="on" data-cursor="link">memories</button>
+      <button data-view="bsides" data-cursor="link">the b-sides<span class="live"></span></button>
+    </div>
+    <span class="count" id="count"></span>
+  </nav>
+
+  <main id="memories" class="view" hidden>
+    <header class="intro">
+      <h1>little things,<br><em>kept.</em></h1>
+      <p>photos, videos, and a few songs hidden in between. keep scrolling, slowly.</p>
+      <span class="scrollcue">↓</span>
+    </header>
+    <div id="wall"></div>
+    <footer class="end"><span class="big">to be continued.</span>more memories on the way</footer>
+  </main>
+
+  <main id="bsides" class="view" hidden>
+    <header class="intro">
+      <h1><em>the b-sides</em></h1>
+      <p>songs i sang for you. each one asks you a question first, and the answer is out there in the real world.</p>
+    </header>
+    <div id="records"></div>
+  </main>
+
+  <!-- photo / video viewer -->
+  <div id="lightbox" hidden>
+    <button class="x" data-cursor="link">close ✕</button>
+    <button class="nav prev" data-cursor="link">← prev</button>
+    <button class="nav next" data-cursor="link">next →</button>
+    <div class="holder"><div class="media"></div><div class="meta"><span class="d"></span><span class="i"></span></div></div>
+  </div>
+
+  <!-- the song moment -->
+  <div id="stage" hidden>
+    <canvas id="aura"></canvas>
+    <button class="x" data-cursor="link">close ✕</button>
+
+    <section class="scene riddle">
+      <div class="card">
+        <div class="kicker"><span class="vinyl"></span><span class="theme"></span></div>
+        <p class="q"></p>
+        <form autocomplete="off">
+          <input placeholder="your answer" aria-label="answer" autocapitalize="off" spellcheck="false">
+          <button type="submit" data-cursor="link">check</button>
+        </form>
+        <div class="msg"></div>
+        <div class="hints"><button type="button" class="more" data-cursor="link">need a hint?</button><ol></ol></div>
+      </div>
+    </section>
+
+    <section class="scene selected">
+      <div class="card">
+        <div class="kicker">you've selected</div>
+        <div class="big"></div>
+        <div class="by"></div>
+        <button class="go" data-cursor="link" disabled>unwrapping…</button>
+      </div>
+    </section>
+
+    <section class="scene countdown"><div class="n"></div><div class="label">turn the volume up</div></section>
+
+    <section class="scene player">
+      <div class="wrap">
+        <video playsinline preload="auto"></video>
+        <div class="ctrl"><button class="pp" data-cursor="link">pause</button><div class="bar" data-cursor="link"><i></i></div><span class="t">0:00</span></div>
+      </div>
+      <div class="title"></div>
+    </section>
+
+    <section class="scene fin">
+      <div class="card" style="text-align:center">
+        <div>fin.</div>
+        <div class="row"><button class="again" data-cursor="link">again</button><button class="back" data-cursor="link">back to the b-sides</button></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
