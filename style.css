@@ -178,6 +178,9 @@ footer.end .big { display: block; font: italic 44px/1 var(--serif); color: var(-
 /* ---------- b-sides page ---------- */
 #records { display: flex; flex-wrap: wrap; gap: 8vh 6vw; padding: 0 8vw 20vh; }
 .record { width: min(340px, 84vw); text-align: left; }
+.record-item { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.record-item .relock { font-size: 12px; letter-spacing: .06em; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.record-item .relock:hover { color: var(--ink); }
 .record .sleeve { padding: 14px; border: 1px dashed rgba(30, 27, 23, .5); border-radius: 4px; transition: transform .6s var(--ease), border-color .4s; }
 .record:hover .sleeve { transform: rotate(-1.2deg) scale(1.02); border-color: var(--amber); }
 .record .media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 2px; background: #2a1d14; }

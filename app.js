@@ -289,19 +289,28 @@ function showView(name) {
   history.replaceState(null, "", name === "bsides" ? "#b-sides" : "#");
   scrollTo(0, 0);
   if (name === "memories" && DATA) requestAnimationFrame(layout);
+  if (name === "bsides" && DATA) buildRecords();
 }
 $$("#bar .tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
 function buildRecords() {
   const box = $("#records"); box.innerHTML = "";
   for (const s of DATA.songs) {
+    const item = document.createElement("div"); item.className = "record-item";
     const b = document.createElement("button");
     b.className = "record"; b.dataset.cursor = "play";
     b.innerHTML = `<div class="sleeve"><div class="media"><video muted loop playsinline autoplay></video>
       <span class="lock">${solved(s) ? "♪ unlocked" : "🔒 one question first"}</span></div></div>
       <div class="ttl">${s.title}</div><div class="sub">${s.artist.toLowerCase()} · ${s.note}</div>`;
     b.addEventListener("click", () => openSong(s));
-    box.appendChild(b);
+    item.appendChild(b);
+    if (solved(s)) {
+      const l = document.createElement("button");
+      l.className = "relock"; l.dataset.cursor = "link"; l.textContent = "🔒 lock it again";
+      l.addEventListener("click", () => { lockSong(s); buildRecords(); });
+      item.appendChild(l);
+    }
+    box.appendChild(item);
     (async () => {
       const v = $("video", b);
       v.poster = await mediaURL(s.poster, "image/jpeg");
@@ -370,6 +379,7 @@ lb.addEventListener("touchend", e => {
 const stage = $("#stage"), aura = $("#aura"), sv = $(".player video", stage);
 let SONG = null, audio = null, analyser = null, freq = null, auraOn = false, mode = "light";
 const solved = s => localStorage.getItem("solved:" + s.id) === "1";
+const lockSong = s => localStorage.removeItem("solved:" + s.id);
 function scene(name) { for (const s of $$(".scene", stage)) s.classList.toggle("on", s.classList.contains(name)); }
 
 function openSong(s) {
@@ -404,7 +414,7 @@ function showRiddle() {
   $(".q", rs).textContent = R.question;
   $(".msg", rs).textContent = ""; $(".msg", rs).className = "msg";
   $("input", rs).value = "";
-  $("ol", rs).innerHTML = ""; $(".more", rs).hidden = false; $(".more", rs).textContent = "need a hint?";
+  $("ol", rs).innerHTML = ""; $(".more", rs).hidden = true; $(".more", rs).textContent = "need a hint?";
   rs._wrong = 0; rs._hint = 0;
   scene("riddle");
   if (fine) setTimeout(() => $("input", rs).focus(), 600);
@@ -423,7 +433,10 @@ $(".riddle form", stage).addEventListener("submit", async e => {
     const msgs = ["not quite.", "hmm, no. go listen again.", "close? maybe. one more try.", "the answer is in the song, promise."];
     $(".msg", rs).textContent = msgs[Math.min(rs._wrong++, msgs.length - 1)];
     const f = $("form", rs); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
-    if (rs._wrong === 2 && !rs._hint) $(".more", rs).textContent = "need a hint? (no shame)";
+    if (rs._wrong >= 2 && rs._hint < R.hints.length && $(".more", rs).hidden) {
+      const m = $(".more", rs); m.hidden = false; m.textContent = "need a hint? (no shame)";
+      m.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "ease-out" });
+    }
   }
 });
 $(".riddle .more", stage).addEventListener("click", () => {
@@ -436,6 +449,7 @@ $(".riddle .more", stage).addEventListener("click", () => {
 
 // --- selected
 async function showSelected() {
+  $(".fin .relock", stage).textContent = "🔒 lock it again";
   const ss = $(".selected", stage);
   $(".big", ss).innerHTML = [...SONG.title].map((c, i) => `<span style="transition-delay:${.15 + i * .06}s">${c === " " ? "&nbsp;" : c}</span>`).join("");
   $(".by", ss).textContent = `${SONG.artist.toLowerCase()} · ${SONG.note}`;
@@ -526,6 +540,10 @@ $(".player .bar", stage).addEventListener("click", e => {
 });
 $(".fin .again", stage).addEventListener("click", () => { sv.currentTime = 0; scene("player"); sv.play(); });
 $(".fin .back", stage).addEventListener("click", () => { closeStage(); showView("bsides"); });
+$(".fin .relock", stage).addEventListener("click", e => {
+  lockSong(SONG); e.currentTarget.textContent = "locked ✓";
+  setTimeout(() => { closeStage(); showView("bsides"); }, 900);
+});
 addEventListener("keydown", e => {
   if (!lb.hidden) {
     if (e.key === "Escape") closeLightbox();
