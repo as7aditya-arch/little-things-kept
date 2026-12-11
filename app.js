@@ -25,7 +25,7 @@ async function decrypt(buf, key = KEY) {
   return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
 }
 async function fetchVault(name) {
-  const r = await fetch("vault/" + name);
+  const r = await fetch("vault/" + name, name === "manifest.bin" ? { cache: "no-cache" } : {});
   if (!r.ok) throw new Error("missing " + name);
   return r.arrayBuffer();
 }
@@ -377,6 +377,12 @@ function openSong(s) {
   requestAnimationFrame(() => stage.classList.add("show"));
   cur.classList.remove("dark");
   s._url = s._url || mediaURL(s.video, "video/mp4");   // start unwrapping right away
+  LYR = []; lyrShown = -2; $(".player .lyr", stage).innerHTML = "";
+  $(".player .lyr", stage).classList.remove("has"); $(".lt", stage).hidden = true;
+  if (s.lyrics) {
+    s._lyr = s._lyr || mediaURL(s.lyrics, "application/json").then(u => fetch(u)).then(r => r.json());
+    s._lyr.then(j => { if (SONG === s) { LYR = j.lines || []; $(".lt", stage).hidden = !LYR.length; paintLyricToggle(); } }).catch(() => {});
+  }
   startAura("light");
   solved(s) ? showSelected() : showRiddle();
 }
@@ -468,6 +474,38 @@ async function countdown() {
   sv.currentTime = 0;
   sv.play().catch(() => { $(".pp", stage).textContent = "play"; });
 }
+
+// --- lyrics (timed lines, shown over the bottom of the video)
+let LYR = [], lyrShown = -2;
+const lyrOn = () => localStorage.getItem("lyrics") !== "off";
+function paintLyricToggle() {
+  $(".lt", stage).textContent = lyrOn() ? "lyrics on" : "lyrics off";
+  $(".player .lyr", stage).classList.toggle("off", !lyrOn());
+}
+$(".lt", stage).addEventListener("click", () => { localStorage.setItem("lyrics", lyrOn() ? "off" : "on"); paintLyricToggle(); });
+function lyricIndex(t) {
+  let idx = -1;
+  for (let i = 0; i < LYR.length; i++) if (LYR[i].t <= t) idx = i;
+  if (idx < 0) return -1;
+  const L = LYR[idx], nxt = LYR[idx + 1];
+  const end = L.e != null ? L.e : Math.min(nxt ? nxt.t : Infinity, L.t + 9);
+  return t < end ? idx : -1;
+}
+(function lyricLoop() {
+  if (LYR.length && !stage.hidden) {
+    const i = lyricIndex(sv.currentTime), box = $(".player .lyr", stage);
+    if (i !== lyrShown) {
+      for (const el of [...box.children]) { el.classList.add("out"); setTimeout(() => el.remove(), 900); }
+      if (i >= 0) {
+        const el = document.createElement("div"); el.className = "line pre"; el.textContent = LYR[i].text;
+        box.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("pre")));
+      }
+      box.classList.toggle("has", i >= 0);
+      lyrShown = i;
+    }
+  }
+  requestAnimationFrame(lyricLoop);
+})();
 
 // --- player
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

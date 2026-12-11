@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=cf6f7a20">
 </head>
 <body>
   <div id="grain"></div>
@@ -96,8 +96,8 @@
 
     <section class="scene player">
       <div class="wrap">
-        <video playsinline preload="auto"></video>
-        <div class="ctrl"><button class="pp" data-cursor="link">pause</button><div class="bar" data-cursor="link"><i></i></div><span class="t">0:00</span></div>
+        <div class="vwrap"><video playsinline preload="auto"></video><div class="lyr"></div></div>
+        <div class="ctrl"><button class="pp" data-cursor="link">pause</button><div class="bar" data-cursor="link"><i></i></div><span class="t">0:00</span><button class="lt" data-cursor="link" hidden>lyrics on</button></div>
       </div>
       <div class="title"></div>
     </section>
@@ -110,6 +110,6 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2f6d716d"></script>
 </body>
 </html>
