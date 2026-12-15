@@ -81,7 +81,8 @@ def main():
     stage = "connecting"
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
-            stage = "signing in"; s.login(me, password)
+            stage = "signing in"; s.ehlo(); s.user, s.password = me, password
+            s.auth("PLAIN", s.auth_plain)      # one attempt only: login() retries and hides the real refusal
             stage = "sending"; s.send_message(msg)
     except (smtplib.SMTPException, OSError) as e:      # logs are public: say what failed, never an address
         raise SystemExit(f"email not sent: failed while {stage} ({type(e).__name__} {getattr(e, 'smtp_code', '')})") from None
