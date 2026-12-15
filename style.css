@@ -241,13 +241,24 @@ footer.end .big { display: block; font: italic 44px/1 var(--serif); color: var(-
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } }
 .riddle .solved { font: italic 30px/1.2 var(--serif); color: #8a5a2a; }
 
+/* riddle, telegram version */
+.tele { margin: 20px 0 26px; padding: 14px 18px 18px; background: #f3ead6; border: 1px solid rgba(30, 27, 23, .22); box-shadow: 0 18px 40px -26px rgba(60, 45, 25, .6); transform: rotate(-.6deg); }
+.tele .th { display: flex; justify-content: space-between; font: 700 11px var(--mono); letter-spacing: .22em; text-transform: uppercase; border-bottom: 1px solid rgba(30, 27, 23, .3); padding-bottom: 8px; margin-bottom: 14px; }
+.tele .tb { margin: 0; font: 700 clamp(15px, 2.2vw, 18px)/1.75 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.tele .w { display: inline-block; line-height: 1.35; padding: 0 5px; border-bottom: 2px dashed rgba(30, 27, 23, .4); transition: background .4s, color .4s; }
+.tele .w.now { background: var(--ink); color: #f3ead6; border-color: var(--ink); }
+.tele .w.plain { color: #8a5a2a; border-bottom: 2px solid #8a5a2a; }
+.riddle.wired .q { font-size: clamp(24px, 3.4vw, 32px); margin: 0 0 22px; }
+.riddle.done .q, .riddle.done form { visibility: hidden; }
+
 /* selected */
 .selected .card { text-align: center; }
 .selected .kicker { font-size: 12px; letter-spacing: .3em; text-transform: lowercase; opacity: .7; }
 .selected .big { font: italic clamp(72px, 15vw, 190px)/.9 var(--serif); margin: 18px 0 10px; letter-spacing: -.01em; }
+.selected .big b { font-weight: inherit; white-space: nowrap; }
 .selected .big span { display: inline-block; opacity: 0; transform: translateY(30px); filter: blur(10px); transition: 1s var(--ease); }
 .selected.on .big span { opacity: 1; transform: none; filter: none; }
-.selected .by { font-size: 13px; letter-spacing: .08em; opacity: .75; }
+.selected .by { margin-top: 34px; font-size: 13px; letter-spacing: .08em; opacity: .75; }
 .selected .go { margin-top: 44px; font-size: 13px; letter-spacing: .12em; padding: 12px 26px; border: 1px solid currentColor; border-radius: 999px; transition: background .3s, color .3s, opacity .3s; }
 .selected .go:hover { background: var(--ink); color: var(--paper); }
 .selected .go[disabled] { opacity: .4; pointer-events: none; }

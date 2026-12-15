@@ -161,14 +161,14 @@ function build() {
       el.dataset.cursor = "open";
       el.innerHTML = `<div class="float"><div class="frame" style="--c:${m.color}">
         ${m.kind === "video" ? '<video muted loop playsinline preload="none"></video><span class="vtag">▶︎ video</span>' : '<img alt="" decoding="async">'}
-        <span class="stamp">${stamp(m.date)}</span></div></div>`;
+        ${m.nodate ? "" : `<span class="stamp">${stamp(m.date)}</span>`}</div></div>`;
       el.addEventListener("click", () => openLightbox(it.idx, el));
     } else {
       const s = it.data;
       el.dataset.cursor = "play";
       el.innerHTML = `<div class="float"><div class="frame"><div class="sleeve">
         <div class="lbl"><span>♪ a b-side</span><span class="vinyl"></span></div>
-        <div class="media"><video muted loop playsinline preload="none"></video></div>
+        <div class="media"><video muted loop playsinline preload="none" style="object-position:${s.focus || "50% 50%"}"></video></div>
         <div class="ttl">${s.title}</div><div class="sub">${s.artist.toLowerCase()} · tap to unlock</div>
         <span class="psst">psst. press me</span></div></div></div>`;
       el.addEventListener("click", () => openSong(s));
@@ -299,9 +299,9 @@ function buildRecords() {
     const item = document.createElement("div"); item.className = "record-item";
     const b = document.createElement("button");
     b.className = "record"; b.dataset.cursor = "play";
-    b.innerHTML = `<div class="sleeve"><div class="media"><video muted loop playsinline autoplay></video>
+    b.innerHTML = `<div class="sleeve"><div class="media"><video muted loop playsinline autoplay style="object-position:${s.focus || "50% 50%"}"></video>
       <span class="lock">${solved(s) ? "♪ unlocked" : "🔒 one question first"}</span></div></div>
-      <div class="ttl">${s.title}</div><div class="sub">${s.artist.toLowerCase()} · ${s.note}</div>`;
+      <div class="ttl">${s.title}</div><div class="sub">${credit(s.artist.toLowerCase(), s.note)}</div>`;
     b.addEventListener("click", () => openSong(s));
     item.appendChild(b);
     if (solved(s)) {
@@ -331,8 +331,8 @@ async function openLightbox(i, fromEl) {
   lbIndex = i;
   const m = DATA.memories[i];
   lb.hidden = false; requestAnimationFrame(() => lb.classList.add("show"));
-  $(".d", lb).textContent = stamp(m.date);
-  $(".i", lb).textContent = `${longDate(m.date)} · ${i + 1} / ${DATA.memories.length}`;
+  $(".d", lb).textContent = m.nodate ? "" : stamp(m.date);
+  $(".i", lb).textContent = credit(m.nodate ? "" : longDate(m.date), `${i + 1} / ${DATA.memories.length}`);
   lbMedia.innerHTML = "";
   let el;
   if (m.kind === "photo") {
@@ -379,7 +379,8 @@ lb.addEventListener("touchend", e => {
 const stage = $("#stage"), aura = $("#aura"), sv = $(".player video", stage);
 let SONG = null, audio = null, analyser = null, freq = null, auraOn = false, mode = "light";
 const solved = s => localStorage.getItem("solved:" + s.id) === "1";
-const lockSong = s => localStorage.removeItem("solved:" + s.id);
+const lockSong = s => { localStorage.removeItem("solved:" + s.id); localStorage.removeItem("step:" + s.id); };
+const credit = (...parts) => parts.filter(Boolean).join(" · ");
 function scene(name) { for (const s of $$(".scene", stage)) s.classList.toggle("on", s.classList.contains(name)); }
 
 function openSong(s) {
@@ -398,6 +399,7 @@ function openSong(s) {
   solved(s) ? showSelected() : showRiddle();
 }
 function closeStage() {
+  qRun++;
   sv.pause();
   stage.classList.remove("show");
   cur.classList.remove("dark");
@@ -408,39 +410,91 @@ $(".x", stage).addEventListener("click", closeStage);
 
 // --- riddle
 const norm = s => " " + s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim() + " ";
+// a riddle is either one question, or a telegram whose slang words get decoded one at a time
+let Q = null, qStep = 0, qRun = 0;      // current question, its position, and a token that cancels stale waits
 function showRiddle() {
+  const R = SONG.riddle, rs = $(".riddle", stage), tele = $(".tele", rs);
+  tele.hidden = !R.telegram; tele.innerHTML = "";
+  rs.classList.toggle("wired", !!R.telegram); rs.classList.remove("done");
+  qStep = R.telegram ? Math.min(+localStorage.getItem("step:" + SONG.id) || 0, R.steps.length - 1) : 0;
+  if (R.telegram) buildTelegram(R, tele);
+  askStep();
+  scene("riddle");
+}
+function buildTelegram(R, tele) {
+  tele.innerHTML = '<div class="th"><span>telegram</span><span>for: you</span></div><p class="tb"></p>';
+  const p = $(".tb", tele);
+  let glue = null;                       // keeps a full stop on the same line as its word
+  for (const part of R.telegram) {
+    const el = document.createElement("span");
+    if (typeof part === "string") {
+      const stop = glue && /^[.,!?]/.test(part) ? part[0] : "";
+      if (stop) glue.append(stop);
+      el.textContent = part.slice(stop.length); glue = null;
+    } else {
+      const done = part < qStep;
+      el.className = done ? "w plain" : "w"; el.dataset.i = part;
+      el.textContent = done ? R.steps[part].plain : R.steps[part].word;
+      glue = document.createElement("span"); glue.style.whiteSpace = "nowrap"; glue.appendChild(el); p.appendChild(glue);
+      continue;
+    }
+    p.appendChild(el);
+  }
+}
+function askStep() {
   const R = SONG.riddle, rs = $(".riddle", stage);
-  $(".theme", rs).textContent = R.theme;
-  $(".q", rs).textContent = R.question;
+  Q = R.telegram ? R.steps[qStep] : R;
+  qRun++; rs._busy = false; rs._wrong = 0; rs._hint = 0;
+  $(".theme", rs).textContent = R.telegram ? `${R.theme} · ${qStep + 1} of ${R.steps.length}` : R.theme;
+  $(".q", rs).textContent = Q.question;
   $(".msg", rs).textContent = ""; $(".msg", rs).className = "msg";
   $("input", rs).value = "";
   $("ol", rs).innerHTML = ""; $(".more", rs).hidden = true; $(".more", rs).textContent = "need a hint?";
-  rs._wrong = 0; rs._hint = 0;
-  scene("riddle");
+  for (const w of $$(".tele .w", rs)) w.classList.toggle("now", +w.dataset.i === qStep);
   if (fine) setTimeout(() => $("input", rs).focus(), 600);
+}
+function flipWord(i) {
+  const w = $(`.tele .w[data-i="${i}"]`, stage), plain = SONG.riddle.steps[i].plain;
+  if (!w) return;
+  w.classList.remove("now");
+  w.animate([{ transform: "rotateX(0)" }, { transform: "rotateX(90deg)" }], { duration: 260, easing: "ease-in" });
+  setTimeout(() => {
+    w.textContent = plain; w.classList.add("plain");
+    w.animate([{ transform: "rotateX(-90deg)" }, { transform: "rotateX(0)" }], { duration: 420, easing: "cubic-bezier(.2,.7,.1,1)" });
+  }, 260);
 }
 $(".riddle form", stage).addEventListener("submit", async e => {
   e.preventDefault();
   const rs = $(".riddle", stage), R = SONG.riddle, val = norm($("input", rs).value);
-  if (val.trim() === "") return;
-  if (R.answers.some(a => val.includes(norm(a)))) {
-    localStorage.setItem("solved:" + SONG.id, "1");
-    const m = $(".msg", rs); m.className = "msg solved"; m.textContent = R.solved_line;
+  if (val.trim() === "" || rs._busy) return;
+  const has = list => list.some(a => val.includes(norm(a)));
+  if (has(Q.answers)) {
+    const run = qRun, last = !R.telegram || qStep === R.steps.length - 1;
+    rs._busy = true;
+    if (last) localStorage.setItem("solved:" + SONG.id, "1");
+    else localStorage.setItem("step:" + SONG.id, qStep + 1);
+    const m = $(".msg", rs); m.className = "msg solved"; m.textContent = Q.solved_line;
+    $(".more", rs).hidden = true;
+    if (R.telegram) { flipWord(qStep); if (last) rs.classList.add("done"); }
     chime();
-    await sleep(2200);
-    showSelected();
+    await sleep(R.telegram && last ? 4200 : 2200);
+    if (run !== qRun) return;            // closed, or another song opened, meanwhile
+    if (last) showSelected(); else { qStep++; askStep(); }
   } else {
-    const msgs = ["not quite.", "hmm, no. go listen again.", "close? maybe. one more try.", "the answer is in the song, promise."];
-    $(".msg", rs).textContent = msgs[Math.min(rs._wrong++, msgs.length - 1)];
+    const msgs = R.telegram ? ["nope. ask the 1920s.", "hmm, no. the internet knows this one.", "close? maybe. one more try."]
+      : ["not quite.", "hmm, no. go listen again.", "close? maybe. one more try.", "the answer is in the song, promise."];
+    const trap = (Q.traps || []).find(([words]) => has(words));
+    $(".msg", rs).textContent = trap ? trap[1] : msgs[Math.min(rs._wrong, msgs.length - 1)];
+    rs._wrong++;
     const f = $("form", rs); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
-    if (rs._wrong >= 2 && rs._hint < R.hints.length && $(".more", rs).hidden) {
+    if (rs._wrong >= 2 && rs._hint < Q.hints.length && $(".more", rs).hidden) {
       const m = $(".more", rs); m.hidden = false; m.textContent = "need a hint? (no shame)";
       m.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "ease-out" });
     }
   }
 });
 $(".riddle .more", stage).addEventListener("click", () => {
-  const rs = $(".riddle", stage), H = SONG.riddle.hints;
+  const rs = $(".riddle", stage), H = Q.hints;
   if (rs._hint < H.length) {
     const li = document.createElement("li"); li.textContent = H[rs._hint++]; $("ol", rs).appendChild(li);
   }
@@ -451,8 +505,10 @@ $(".riddle .more", stage).addEventListener("click", () => {
 async function showSelected() {
   $(".fin .relock", stage).textContent = "🔒 lock it again";
   const ss = $(".selected", stage);
-  $(".big", ss).innerHTML = [...SONG.title].map((c, i) => `<span style="transition-delay:${.15 + i * .06}s">${c === " " ? "&nbsp;" : c}</span>`).join("");
-  $(".by", ss).textContent = `${SONG.artist.toLowerCase()} · ${SONG.note}`;
+  $(".big", ss).innerHTML = SONG.title.split(" ").reduce((o, word) => {   // letters fade in one by one; words never break in half
+    o.html.push(`<b>${[...word].map(c => `<span style="transition-delay:${(.15 + o.i++ * .06).toFixed(2)}s">${c}</span>`).join("")}</b>`); return o;
+  }, { i: 0, html: [] }).html.join(" ");
+  $(".by", ss).textContent = credit(SONG.artist.toLowerCase(), SONG.note);
   const go = $(".go", ss); go.disabled = true; go.textContent = "unwrapping…";
   stage.classList.add("glow");
   scene("selected");
@@ -615,7 +671,7 @@ function startAura(m) {
 /* ================= relock: open the site with #relock to make every song ask its question again ================= */
 function relock() {
   if (location.hash !== "#relock") return false;
-  Object.keys(localStorage).filter(k => k.startsWith("solved:")).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => /^(solved|step):/.test(k)).forEach(k => localStorage.removeItem(k));
   history.replaceState(null, "", location.pathname);
   return true;
 }
