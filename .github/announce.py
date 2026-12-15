@@ -5,7 +5,7 @@ Secrets (GitHub > Settings > Secrets and variables > Actions):
 SEND_TO=test mails the owner only; SEND_TO=friend mails the friend.
 python3 announce.py --preview out.html   writes the design and sends nothing.
 """
-import hashlib, os, smtplib, sys, time, urllib.request
+import hashlib, os, re, smtplib, sys, time, urllib.request
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -67,18 +67,24 @@ def main():
     missing = [n for n in needed if not os.environ.get(n, "").strip()]
     if missing: raise SystemExit("missing secrets: " + ", ".join(missing))
     me = os.environ["GMAIL_ADDRESS"].strip()
+    password = "".join(os.environ["GMAIL_APP_PASSWORD"].split())      # Google shows it with spaces
+    looks_ok = lambda a: re.fullmatch(r"[^@\s<>,;]+@[^@\s<>,;]+\.[A-Za-z]{2,}", a)
+    if not looks_ok(me): raise SystemExit("GMAIL_ADDRESS is not a full email address")
+    if not re.fullmatch(r"[A-Za-z]{16}", password): raise SystemExit("GMAIL_APP_PASSWORD is not a 16-letter app password")
+    if mode == "friend" and not looks_ok(os.environ["FRIEND_EMAIL"].strip()): raise SystemExit("FRIEND_EMAIL is not a full email address")
     msg = EmailMessage()
     msg["Subject"] = ("[test] " if mode == "test" else "") + SUBJECT
     msg["From"] = me
     msg["To"] = me if mode == "test" else os.environ["FRIEND_EMAIL"].strip()
     msg.set_content(text); msg.add_alternative(html, subtype="html")
     wait_until_live()
+    stage = "connecting"
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
-            s.login(me, os.environ["GMAIL_APP_PASSWORD"].replace(" ", ""))
-            s.send_message(msg)
-    except smtplib.SMTPException as e:      # logs are public: say what failed, never an address
-        raise SystemExit(f"email not sent: {type(e).__name__}") from None
+            stage = "signing in"; s.login(me, password)
+            stage = "sending"; s.send_message(msg)
+    except (smtplib.SMTPException, OSError) as e:      # logs are public: say what failed, never an address
+        raise SystemExit(f"email not sent: failed while {stage} ({type(e).__name__} {getattr(e, 'smtp_code', '')})") from None
     print("sent:", mode)
 
 
