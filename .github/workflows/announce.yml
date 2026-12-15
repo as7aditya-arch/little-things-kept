@@ -1,0 +1,24 @@
+name: announce
+on:
+  workflow_dispatch:          # only ever runs when started on purpose
+    inputs:
+      send_to: { description: "who gets it", type: choice, options: [test, friend], default: test }
+      songs: { description: "new songs", type: string, default: "0" }
+      memories: { description: "new memories", type: string, default: "0" }
+permissions:
+  contents: read
+concurrency: announce
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/announce.py
+        env:
+          SEND_TO: ${{ inputs.send_to }}
+          SONGS: ${{ inputs.songs }}
+          MEMORIES: ${{ inputs.memories }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          FRIEND_EMAIL: ${{ secrets.FRIEND_EMAIL }}
